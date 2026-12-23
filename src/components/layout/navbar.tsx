@@ -52,16 +52,19 @@ function getInitials(name: string) {
 /*                                 Search bar                                 */
 /* -------------------------------------------------------------------------- */
 
-function NavSearch({
+function NavSearchForm({
+  initialQuery,
+  inputId,
   className,
   onSubmitted,
 }: {
+  initialQuery: string;
+  inputId: string;
   className?: string;
   onSubmitted?: () => void;
 }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const [query, setQuery] = useState(searchParams.get("search") ?? "");
+  const [query, setQuery] = useState(initialQuery);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,12 +85,13 @@ function NavSearch({
       )}
     >
       <Search className="size-4 shrink-0 text-muted-foreground transition-colors group-focus-within:text-brand" />
-      <label htmlFor="nav-search" className="sr-only">
+      <label htmlFor={inputId} className="sr-only">
         Search listings
       </label>
       <input
-        id="nav-search"
+        id={inputId}
         type="search"
+        suppressHydrationWarning
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search phones, furniture, bikes…"
@@ -95,7 +99,7 @@ function NavSearch({
       />
       <button
         type="submit"
-        className="inline-flex h-8 items-center rounded-lg bg-ink px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-ink/90"
+        className="inline-flex h-8 shrink-0 items-center rounded-lg bg-ink px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-ink/90"
       >
         Search
       </button>
@@ -103,8 +107,32 @@ function NavSearch({
   );
 }
 
+function NavSearch({
+  inputId = "nav-search",
+  className,
+  onSubmitted,
+}: {
+  inputId?: string;
+  className?: string;
+  onSubmitted?: () => void;
+}) {
+  const searchParams = useSearchParams();
+  const urlSearch = searchParams.get("search") ?? "";
+
+  return (
+    <NavSearchForm
+      key={urlSearch}
+      initialQuery={urlSearch}
+      inputId={inputId}
+      className={className}
+      onSubmitted={onSubmitted}
+    />
+  );
+}
+
 /** `useSearchParams` needs a Suspense boundary; keep layout stable meanwhile. */
 function NavSearchBoundary(props: {
+  inputId?: string;
   className?: string;
   onSubmitted?: () => void;
 }) {
@@ -253,7 +281,7 @@ function MobileMenu({
         </SheetHeader>
 
         <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-5 py-5">
-          <NavSearchBoundary onSubmitted={close} />
+          <NavSearchBoundary inputId="nav-search-mobile" onSubmitted={close} />
 
           <nav aria-label="Mobile" className="flex flex-col gap-1">
             {mainNavLinks.map((link) => {
@@ -392,7 +420,7 @@ export function Navbar() {
           : "border-ink/[0.06] bg-background/72 backdrop-blur-md",
       )}
     >
-      <div className="container-page flex h-[72px] items-center gap-4 lg:gap-8">
+      <div className="container-page flex h-[72px] items-center gap-3 lg:gap-4 xl:gap-7">
         <Logo className="shrink-0" />
 
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
@@ -419,8 +447,8 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="ml-auto hidden w-full max-w-sm md:block xl:max-w-md">
-          <NavSearchBoundary />
+        <div className="ml-auto hidden w-full md:block md:max-w-[260px] lg:max-w-[235px] xl:max-w-sm">
+          <NavSearchBoundary inputId="nav-search-desktop" />
         </div>
 
         <div className="ml-auto flex items-center gap-2 md:ml-0">

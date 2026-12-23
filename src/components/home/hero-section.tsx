@@ -227,30 +227,30 @@ export function HeroSection() {
               {/* Decorative listing preview card */}
               <motion.div
                 {...float(1.2)}
-                className="absolute inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[264px]"
+                className="absolute inset-x-2 bottom-2 sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[264px]"
               >
-                <div className="rounded-2xl border border-white/75 bg-card/94 p-3 shadow-elevated backdrop-blur-md">
+                <div className="rounded-xl border border-white/75 bg-card/94 p-2.5 shadow-elevated backdrop-blur-md sm:rounded-2xl sm:p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-ink">
+                      <p className="truncate text-xs font-semibold text-ink sm:text-sm">
                         Mid-century velvet sofa
                       </p>
-                      <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                      <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground sm:text-xs">
                         <MapPin className="size-3 shrink-0" /> Dhanmondi, Dhaka
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-md bg-success-soft px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-success">
+                    <span className="shrink-0 rounded-md bg-success-soft px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-success sm:text-[10px]">
                       Like new
                     </span>
                   </div>
-                  <div className="mt-2.5 flex items-center justify-between border-t border-border pt-2">
-                    <span className="font-heading text-lg font-bold text-ink">
+                  <div className="mt-2 flex items-center justify-between border-t border-border pt-2 sm:mt-2.5">
+                    <span className="font-heading text-base font-bold text-ink sm:text-lg">
                       ৳18,500
                     </span>
                     <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
                       <Star className="size-3.5 fill-brand text-brand" />
                       <span className="font-semibold text-ink">4.9</span>
-                      <span>· Verified</span>
+                      <span className="hidden sm:inline">· Verified</span>
                     </span>
                   </div>
                 </div>
