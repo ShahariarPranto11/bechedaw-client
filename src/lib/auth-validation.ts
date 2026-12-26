@@ -81,11 +81,12 @@ export async function uploadProfileImage(file: File): Promise<string> {
     throw new Error("Image size must be 5 MB or less.");
   }
 
-  const baseUrl = getApiBaseUrl();
-  if (!baseUrl) {
+  const configuredUrl = getApiBaseUrl();
+  if (!configuredUrl) {
     throw new Error("Backend API URL is not configured.");
   }
 
+  const baseUrl = typeof window !== "undefined" ? "" : configuredUrl;
   const dataUrl = await readFileAsDataUrl(file);
   const response = await fetch(`${baseUrl}/api/upload/image`, {
     method: "POST",

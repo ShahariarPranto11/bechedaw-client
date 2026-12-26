@@ -1,9 +1,12 @@
 import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields, jwtClient } from "better-auth/client/plugins";
 
-const baseURL = (
-  process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:5000"
-).replace(/\/$/, "");
+const baseURL =
+  typeof window !== "undefined"
+    ? window.location.origin
+    : (
+        process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:5000"
+      ).replace(/\/$/, "");
 
 export const authClient = createAuthClient({
   baseURL,

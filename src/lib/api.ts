@@ -26,6 +26,9 @@ export function getApiBaseUrl(): string | null {
 }
 
 function requireApiBaseUrl(): string {
+  // In the browser, route through Next.js same-origin /api rewrite proxy
+  // so auth cookies are first-party and never blocked by third-party cookie rules.
+  if (typeof window !== "undefined") return "";
   return getApiBaseUrl() || "http://localhost:5000";
 }
 
@@ -64,8 +67,8 @@ async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T[]> {
 export async function fetchFeaturedListings(
   signal?: AbortSignal,
 ): Promise<Listing[]> {
-  const baseUrl = getApiBaseUrl();
-  if (!baseUrl) return [];
+  if (!getApiBaseUrl()) return [];
+  const baseUrl = requireApiBaseUrl();
   return fetchJson<Listing>(
     `${baseUrl}/api/listings?featured=true&status=approved&limit=6`,
     signal,
@@ -75,8 +78,8 @@ export async function fetchFeaturedListings(
 export async function fetchPopularCategories(
   signal?: AbortSignal,
 ): Promise<Category[]> {
-  const baseUrl = getApiBaseUrl();
-  if (!baseUrl) return [];
+  if (!getApiBaseUrl()) return [];
+  const baseUrl = requireApiBaseUrl();
   return fetchJson<Category>(
     `${baseUrl}/api/categories?active=true&limit=6`,
     signal,
@@ -86,8 +89,8 @@ export async function fetchPopularCategories(
 export async function fetchTestimonials(
   signal?: AbortSignal,
 ): Promise<Testimonial[]> {
-  const baseUrl = getApiBaseUrl();
-  if (!baseUrl) return [];
+  if (!getApiBaseUrl()) return [];
+  const baseUrl = requireApiBaseUrl();
   return fetchJson<Testimonial>(`${baseUrl}/api/reviews?limit=3`, signal);
 }
 
