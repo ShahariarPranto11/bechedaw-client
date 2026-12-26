@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Geist_Mono, Manrope } from "next/font/google";
+import { BechedawAssistant } from "@/components/ai/bechedaw-assistant";
 import { Toaster } from "@/components/ui/toast";
 import "./globals.css";
 
@@ -35,7 +36,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${manrope.variable} ${bricolage.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="bg-page-canvas flex min-h-full flex-col text-foreground selection:bg-brand/15 selection:text-ink">
-        <Toaster>{children}</Toaster>
+        <Toaster>
+          {children}
+          <BechedawAssistant />
+        </Toaster>
       </body>
     </html>
   );

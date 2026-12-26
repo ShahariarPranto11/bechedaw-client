@@ -67,7 +67,7 @@ export async function fetchFeaturedListings(
   const baseUrl = getApiBaseUrl();
   if (!baseUrl) return [];
   return fetchJson<Listing>(
-    `${baseUrl}/api/listings?featured=true&status=approved&limit=8`,
+    `${baseUrl}/api/listings?featured=true&status=approved&limit=6`,
     signal,
   );
 }
@@ -1328,4 +1328,53 @@ export async function deleteAdminReview(reviewId: string): Promise<void> {
   if (!response.ok || !payload?.success) {
     throw new Error(payload?.message || "Could not remove review.");
   }
+}
+
+/* -------------------------------------------------------------------------- */
+/*                     Challenge 1: Bechedaw AI Assistant                     */
+/* -------------------------------------------------------------------------- */
+
+export interface AssistantRecommendedListing {
+  _id: string;
+  title: string;
+  price: number;
+  condition: string;
+  location: string;
+  categoryName: string;
+  image: string;
+}
+
+export interface AssistantReplyPayload {
+  reply: string;
+  recommendations: AssistantRecommendedListing[];
+}
+
+export async function askBechedawAssistant(input: {
+  message: string;
+  history?: { role: "user" | "assistant"; content: string }[];
+}): Promise<AssistantReplyPayload> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/ai/assistant`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    data?: AssistantReplyPayload;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success || !payload.data) {
+    throw new Error(
+      payload?.message ||
+        "Bechedaw Assistant is unavailable right now. Please try again.",
+    );
+  }
+
+  return payload.data;
 }
