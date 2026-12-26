@@ -1,3 +1,12 @@
+import type {
+  AdminAnalyticsData,
+  AdminReviewRecord,
+  AdminSellerApplication,
+  AdminSellerRecord,
+  AdminTransactionsResponse,
+  AdminUserRecord,
+} from "@/types/admin";
+import type { SellerAnalyticsData, UserAnalyticsData } from "@/types/analytics";
 import type { Category } from "@/types/category";
 import type {
   Listing,
@@ -6,8 +15,8 @@ import type {
   ListingSort,
   PaginationMeta,
 } from "@/types/listing";
-import type { Order, PaymentRecord, ShippingAddress } from "@/types/order";
-import type { Testimonial } from "@/types/review";
+import type { Order, OrderStatus, PaymentRecord, ShippingAddress } from "@/types/order";
+import type { Testimonial, UserReviewRecord } from "@/types/review";
 import type { SellerApplication } from "@/types/seller-application";
 
 export function getApiBaseUrl(): string | null {
@@ -488,4 +497,835 @@ export async function cancelPendingOrder(orderId: string): Promise<Order> {
   }
 
   return payload.data;
+}
+
+/* -------------------------------------------------------------------------- */
+/*                    User Dashboard, Orders, Reviews & Profile               */
+/* -------------------------------------------------------------------------- */
+
+export async function fetchUserAnalytics(
+  signal?: AbortSignal,
+): Promise<UserAnalyticsData> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/analytics/user`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    credentials: "include",
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to load analytics (${response.status})`);
+  }
+
+  const payload = (await response.json()) as { data?: UserAnalyticsData };
+  if (!payload.data) {
+    throw new Error("Empty analytics response.");
+  }
+  return payload.data;
+}
+
+export async function fetchMyPurchases(
+  signal?: AbortSignal,
+): Promise<Order[]> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/orders/my-purchases`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    credentials: "include",
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to load orders (${response.status})`);
+  }
+
+  const payload = (await response.json()) as { data?: Order[] };
+  return Array.isArray(payload.data) ? payload.data : [];
+}
+
+export async function fetchOrderById(
+  orderId: string,
+  signal?: AbortSignal,
+): Promise<(Order & { review?: UserReviewRecord | null }) | null> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/api/orders/${encodeURIComponent(orderId)}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      credentials: "include",
+      signal,
+    },
+  );
+
+  if (response.status === 404 || response.status === 400) {
+    return null;
+  }
+
+  if (response.status === 403) {
+    throw new Error("You do not have permission to view this order.");
+  }
+
+  if (!response.ok) {
+    throw new Error(`Failed to load order (${response.status})`);
+  }
+
+  const payload = (await response.json()) as {
+    data?: Order & { review?: UserReviewRecord | null };
+  };
+  return payload.data ?? null;
+}
+
+export async function updateOrderStatus(
+  orderId: string,
+  status: OrderStatus,
+): Promise<Order> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/api/orders/${encodeURIComponent(orderId)}/status`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify({ status }),
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    data?: Order;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success || !payload.data) {
+    throw new Error(payload?.message || "Could not update order status.");
+  }
+
+  return payload.data;
+}
+
+export async function fetchMyReviews(
+  signal?: AbortSignal,
+): Promise<UserReviewRecord[]> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/reviews/me`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    credentials: "include",
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to load reviews (${response.status})`);
+  }
+
+  const payload = (await response.json()) as { data?: UserReviewRecord[] };
+  return Array.isArray(payload.data) ? payload.data : [];
+}
+
+export async function createReview(input: {
+  orderId: string;
+  rating: number;
+  comment: string;
+}): Promise<UserReviewRecord> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/reviews`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify(input),
+  });
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    data?: UserReviewRecord;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success || !payload.data) {
+    throw new Error(payload?.message || "Could not submit your review.");
+  }
+
+  return payload.data;
+}
+
+export async function updateMyProfile(input: {
+  name?: string;
+  profileImage?: string;
+  phone?: string;
+  address?: string;
+  businessName?: string;
+  businessDescription?: string;
+}): Promise<UserProfileRecord> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/users/me`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify(input),
+  });
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    data?: UserProfileRecord;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success || !payload.data) {
+    throw new Error(payload?.message || "Could not update your profile.");
+  }
+
+  return payload.data;
+}
+
+/* -------------------------------------------------------------------------- */
+/*                    Seller Dashboard: Listings, Sales & Analytics           */
+/* -------------------------------------------------------------------------- */
+
+export async function fetchSellerAnalytics(
+  signal?: AbortSignal,
+): Promise<SellerAnalyticsData> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/analytics/seller`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    credentials: "include",
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to load seller analytics (${response.status})`);
+  }
+
+  const payload = (await response.json()) as { data?: SellerAnalyticsData };
+  if (!payload.data) {
+    throw new Error("Empty seller analytics response.");
+  }
+  return payload.data;
+}
+
+export async function fetchMyListings(
+  status?: string,
+  signal?: AbortSignal,
+): Promise<Listing[]> {
+  const baseUrl = requireApiBaseUrl();
+  const query =
+    status && status !== "all" ? `?status=${encodeURIComponent(status)}` : "";
+  const response = await fetch(`${baseUrl}/api/listings/mine${query}`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    credentials: "include",
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to load your listings (${response.status})`);
+  }
+
+  const payload = (await response.json()) as { data?: Listing[] };
+  return Array.isArray(payload.data) ? payload.data : [];
+}
+
+export async function fetchMyListingById(
+  id: string,
+  signal?: AbortSignal,
+): Promise<Listing | null> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/api/listings/mine/${encodeURIComponent(id)}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      credentials: "include",
+      signal,
+    },
+  );
+
+  if (response.status === 404 || response.status === 400) {
+    return null;
+  }
+
+  if (response.status === 403) {
+    throw new Error("You do not have permission to edit this listing.");
+  }
+
+  if (!response.ok) {
+    throw new Error(`Failed to load listing (${response.status})`);
+  }
+
+  const payload = (await response.json()) as { data?: Listing };
+  return payload.data ?? null;
+}
+
+export interface UpsertListingInput {
+  title: string;
+  description: string;
+  categoryId: string;
+  condition: ListingCondition;
+  price: number;
+  location: string;
+  images: string[];
+}
+
+export async function createListing(
+  input: UpsertListingInput,
+): Promise<Listing> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/listings`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify(input),
+  });
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    data?: Listing;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success || !payload.data) {
+    throw new Error(payload?.message || "Could not create listing.");
+  }
+
+  return payload.data;
+}
+
+export async function updateListing(
+  id: string,
+  input: Partial<UpsertListingInput>,
+): Promise<Listing> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/api/listings/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify(input),
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    data?: Listing;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success || !payload.data) {
+    throw new Error(payload?.message || "Could not update listing.");
+  }
+
+  return payload.data;
+}
+
+export async function deleteListing(id: string): Promise<void> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/api/listings/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+      headers: { Accept: "application/json" },
+      credentials: "include",
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success) {
+    throw new Error(payload?.message || "Could not delete listing.");
+  }
+}
+
+export async function fetchMySales(signal?: AbortSignal): Promise<Order[]> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/orders/my-sales`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    credentials: "include",
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to load your sales (${response.status})`);
+  }
+
+  const payload = (await response.json()) as { data?: Order[] };
+  return Array.isArray(payload.data) ? payload.data : [];
+}
+
+/* -------------------------------------------------------------------------- */
+/*                    Admin Dashboard: Analytics & Management                 */
+/* -------------------------------------------------------------------------- */
+
+export async function fetchAdminAnalytics(
+  signal?: AbortSignal,
+): Promise<AdminAnalyticsData> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/analytics/admin`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    credentials: "include",
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to load admin analytics (${response.status})`);
+  }
+
+  const payload = (await response.json()) as { data?: AdminAnalyticsData };
+  if (!payload.data) throw new Error("Empty admin analytics response.");
+  return payload.data;
+}
+
+export async function fetchAdminUsers(
+  params: { search?: string; role?: string } = {},
+  signal?: AbortSignal,
+): Promise<AdminUserRecord[]> {
+  const baseUrl = requireApiBaseUrl();
+  const query = new URLSearchParams();
+  if (params.search?.trim()) query.set("search", params.search.trim());
+  if (params.role && params.role !== "all") query.set("role", params.role);
+  const qs = query.toString();
+
+  const response = await fetch(
+    `${baseUrl}/api/admin/users${qs ? `?${qs}` : ""}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      credentials: "include",
+      signal,
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to load users (${response.status})`);
+  }
+
+  const payload = (await response.json()) as { data?: AdminUserRecord[] };
+  return Array.isArray(payload.data) ? payload.data : [];
+}
+
+export async function toggleAdminUserBan(
+  userId: string,
+  isBanned: boolean,
+): Promise<AdminUserRecord> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/api/admin/users/${encodeURIComponent(userId)}/ban`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify({ isBanned }),
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    data?: AdminUserRecord;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success || !payload.data) {
+    throw new Error(payload?.message || "Could not update user status.");
+  }
+  return payload.data;
+}
+
+export async function promoteUserToSeller(
+  userId: string,
+): Promise<AdminUserRecord> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/api/admin/users/${encodeURIComponent(userId)}/promote`,
+    {
+      method: "PATCH",
+      headers: { Accept: "application/json" },
+      credentials: "include",
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    data?: AdminUserRecord;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success || !payload.data) {
+    throw new Error(payload?.message || "Could not promote user.");
+  }
+  return payload.data;
+}
+
+export async function fetchAdminSellers(
+  status?: string,
+  signal?: AbortSignal,
+): Promise<{
+  sellers: AdminSellerRecord[];
+  applications: AdminSellerApplication[];
+}> {
+  const baseUrl = requireApiBaseUrl();
+  const qs =
+    status && status !== "all" ? `?status=${encodeURIComponent(status)}` : "";
+  const response = await fetch(`${baseUrl}/api/admin/sellers${qs}`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    credentials: "include",
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to load sellers (${response.status})`);
+  }
+
+  const payload = (await response.json()) as {
+    data?: {
+      sellers?: AdminSellerRecord[];
+      applications?: AdminSellerApplication[];
+    };
+  };
+  return {
+    sellers: Array.isArray(payload.data?.sellers) ? payload.data.sellers : [],
+    applications: Array.isArray(payload.data?.applications)
+      ? payload.data.applications
+      : [],
+  };
+}
+
+export async function updateAdminSellerStatus(
+  sellerId: string,
+  sellerStatus: "approved" | "rejected" | "pending",
+): Promise<void> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/api/admin/sellers/${encodeURIComponent(sellerId)}/status`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify({ sellerStatus }),
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success) {
+    throw new Error(payload?.message || "Could not update seller status.");
+  }
+}
+
+export async function reviewSellerApplication(
+  applicationId: string,
+  status: "approved" | "rejected",
+): Promise<void> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/api/admin/seller-applications/${encodeURIComponent(applicationId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify({ status }),
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success) {
+    throw new Error(payload?.message || "Could not review application.");
+  }
+}
+
+export async function fetchAdminListings(
+  params: { search?: string; status?: string; sort?: string } = {},
+  signal?: AbortSignal,
+): Promise<Listing[]> {
+  const baseUrl = requireApiBaseUrl();
+  const query = new URLSearchParams();
+  if (params.search?.trim()) query.set("search", params.search.trim());
+  if (params.status && params.status !== "all") query.set("status", params.status);
+  if (params.sort) query.set("sort", params.sort);
+  const qs = query.toString();
+
+  const response = await fetch(
+    `${baseUrl}/api/admin/listings${qs ? `?${qs}` : ""}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      credentials: "include",
+      signal,
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to load listings (${response.status})`);
+  }
+
+  const payload = (await response.json()) as { data?: Listing[] };
+  return Array.isArray(payload.data) ? payload.data : [];
+}
+
+export async function moderateAdminListing(
+  listingId: string,
+  input: { status?: string; isFeatured?: boolean },
+): Promise<Listing> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/api/admin/listings/${encodeURIComponent(listingId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify(input),
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    data?: Listing;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success || !payload.data) {
+    throw new Error(payload?.message || "Could not update listing.");
+  }
+  return payload.data;
+}
+
+export async function deleteAdminListing(listingId: string): Promise<void> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/api/admin/listings/${encodeURIComponent(listingId)}`,
+    {
+      method: "DELETE",
+      headers: { Accept: "application/json" },
+      credentials: "include",
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success) {
+    throw new Error(payload?.message || "Could not remove listing.");
+  }
+}
+
+export async function createAdminCategory(input: {
+  name: string;
+  description: string;
+  image: string;
+  isActive: boolean;
+}): Promise<Category> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/categories`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify(input),
+  });
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    data?: Category;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success || !payload.data) {
+    throw new Error(payload?.message || "Could not create category.");
+  }
+  return payload.data;
+}
+
+export async function updateAdminCategory(
+  categoryId: string,
+  input: {
+    name?: string;
+    description?: string;
+    image?: string;
+    isActive?: boolean;
+  },
+): Promise<Category> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/api/categories/${encodeURIComponent(categoryId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify(input),
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    data?: Category;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success || !payload.data) {
+    throw new Error(payload?.message || "Could not update category.");
+  }
+  return payload.data;
+}
+
+export async function deleteAdminCategory(categoryId: string): Promise<void> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/api/categories/${encodeURIComponent(categoryId)}`,
+    {
+      method: "DELETE",
+      headers: { Accept: "application/json" },
+      credentials: "include",
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success) {
+    throw new Error(payload?.message || "Could not delete category.");
+  }
+}
+
+export async function fetchAdminOrders(
+  params: { search?: string; status?: string; paymentStatus?: string } = {},
+  signal?: AbortSignal,
+): Promise<Order[]> {
+  const baseUrl = requireApiBaseUrl();
+  const query = new URLSearchParams();
+  if (params.search?.trim()) query.set("search", params.search.trim());
+  if (params.status && params.status !== "all") query.set("status", params.status);
+  if (params.paymentStatus && params.paymentStatus !== "all") {
+    query.set("paymentStatus", params.paymentStatus);
+  }
+  const qs = query.toString();
+
+  const response = await fetch(
+    `${baseUrl}/api/admin/orders${qs ? `?${qs}` : ""}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      credentials: "include",
+      signal,
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to load orders (${response.status})`);
+  }
+
+  const payload = (await response.json()) as { data?: Order[] };
+  return Array.isArray(payload.data) ? payload.data : [];
+}
+
+export async function fetchAdminTransactions(
+  status?: string,
+  signal?: AbortSignal,
+): Promise<AdminTransactionsResponse> {
+  const baseUrl = requireApiBaseUrl();
+  const qs =
+    status && status !== "all" ? `?status=${encodeURIComponent(status)}` : "";
+  const response = await fetch(`${baseUrl}/api/admin/transactions${qs}`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    credentials: "include",
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to load transactions (${response.status})`);
+  }
+
+  const payload = (await response.json()) as { data?: AdminTransactionsResponse };
+  if (!payload.data) throw new Error("Empty transactions response.");
+  return payload.data;
+}
+
+export async function fetchAdminReviews(
+  signal?: AbortSignal,
+): Promise<AdminReviewRecord[]> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/admin/reviews`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    credentials: "include",
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to load reviews (${response.status})`);
+  }
+
+  const payload = (await response.json()) as { data?: AdminReviewRecord[] };
+  return Array.isArray(payload.data) ? payload.data : [];
+}
+
+export async function deleteAdminReview(reviewId: string): Promise<void> {
+  const baseUrl = requireApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/api/admin/reviews/${encodeURIComponent(reviewId)}`,
+    {
+      method: "DELETE",
+      headers: { Accept: "application/json" },
+      credentials: "include",
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !payload?.success) {
+    throw new Error(payload?.message || "Could not remove review.");
+  }
 }

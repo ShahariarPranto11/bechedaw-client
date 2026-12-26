@@ -9,3 +9,16 @@ export interface Testimonial {
   reviewerLocation?: string;
   listingTitle?: string;
 }
+
+export interface UserReviewRecord {
+  _id: string;
+  orderId: string;
+  reviewerId: string;
+  sellerId: string | { _id: string; name: string; businessName?: string };
+  listingId:
+    | string
+    | { _id: string; title: string; images?: string[]; price?: number };
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
