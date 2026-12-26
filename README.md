@@ -2,7 +2,8 @@
 
 **Bechedaw.com** is a full-stack, role-based community marketplace built for buying and selling verified pre-owned goods across Bangladesh. This repository contains the **Next.js 16 (App Router)** frontend client.
 
-- **Live URL**: _Update with your deployed Vercel URL (e.g. `https://bechedaw.vercel.app`)_
+- **Live URL**: [https://bechedaw-client-bice.vercel.app](https://bechedaw-client-bice.vercel.app)
+- **Live API URL**: [https://bechedaw-server-tau.vercel.app](https://bechedaw-server-tau.vercel.app)
 - **Backend Repository**: [bechedaw-server](https://github.com/ShahariarPranto11/bechedaw-server-)
 
 ---
