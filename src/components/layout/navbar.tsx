@@ -35,6 +35,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/toast";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { getUserMenuLinks, isActivePath, mainNavLinks } from "@/lib/navigation";
 import type { SessionUser } from "@/types/user";
@@ -407,6 +408,11 @@ export function Navbar() {
 
   async function handleSignOut() {
     await signOut();
+    toast.add({
+      title: "Signed out",
+      description: "You have been logged out of Bechedaw.com.",
+      type: "info",
+    });
     router.push("/");
     router.refresh();
   }
