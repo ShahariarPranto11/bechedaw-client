@@ -35,7 +35,7 @@ export function FeaturedListingsSection() {
 
     fetchFeaturedListings(controller.signal)
       .then((data) => {
-        setListings(data);
+        setListings(data.slice(0, 6));
         setStatus("ready");
       })
       .catch((error: unknown) => {

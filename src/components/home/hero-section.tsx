@@ -1,21 +1,26 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion, type Variants } from "motion/react";
 import { cn } from "cn";
 import {
   ArrowRight,
+  ArrowUpRight,
   BadgeCheck,
+  Compass,
   CreditCard,
   MapPin,
   ShieldCheck,
   Sparkles,
-  Star,
-  Store,
+  UserPlus,
 } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
+import { fetchFeaturedListings } from "@/lib/api";
+import { formatBDT } from "@/lib/format";
+import type { Listing } from "@/types/listing";
 
 const popularSearches = [
   "iPhone",
@@ -47,6 +52,29 @@ const fadeUp: Variants = {
 
 export function HeroSection() {
   const reduceMotion = useReducedMotion();
+  const [heroListings, setHeroListings] = useState<Listing[]>([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchFeaturedListings(controller.signal)
+      .then((items) => {
+        setHeroListings(items.slice(0, 3));
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  const primaryItem = heroListings[0] ?? null;
+  const secondItem = heroListings[1] ?? null;
+  const thirdItem = heroListings[2] ?? null;
+
+  function openAssistant(prompt?: string) {
+    window.dispatchEvent(
+      new CustomEvent("bechedaw:open-assistant", {
+        detail: prompt ? { prompt } : undefined,
+      }),
+    );
+  }
 
   const float = (delay = 0) =>
     reduceMotion
@@ -135,24 +163,25 @@ export function HeroSection() {
             className="mt-8 flex flex-col gap-3 sm:flex-row"
           >
             <Link
-              href="/register?role=seller"
+              href="/listings"
               className={cn(
                 buttonVariants({ variant: "brand", size: "xl" }),
                 "group",
               )}
             >
-              <Store />
-              Start Selling
+              <Compass />
+              Explore Listings
               <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
             </Link>
             <Link
-              href="/listings"
+              href="/register"
               className={cn(
                 buttonVariants({ variant: "outline", size: "xl" }),
                 "border-ink/15 bg-card text-ink hover:border-ink/30 hover:bg-card",
               )}
             >
-              Explore Listings
+              <UserPlus />
+              Create Account
             </Link>
           </motion.div>
 
@@ -199,22 +228,22 @@ export function HeroSection() {
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
           className="relative lg:col-span-6"
         >
-          <div
-            aria-hidden="true"
-            className="grid h-[460px] select-none grid-cols-6 grid-rows-6 gap-3 sm:h-[540px] sm:gap-4 lg:h-[590px]"
-          >
-            {/* Main editorial showcase card */}
-            <div className="relative col-span-4 row-span-4 overflow-hidden rounded-3xl bg-muted shadow-elevated ring-1 ring-ink/[0.08]">
+          <div className="grid h-[460px] grid-cols-6 grid-rows-6 gap-3 sm:h-[540px] sm:gap-4 lg:h-[590px]">
+            {/* Main live listing showcase card */}
+            <Link
+              href={primaryItem ? `/listings/${primaryItem._id}` : "/listings"}
+              className="group relative col-span-4 row-span-4 overflow-hidden rounded-3xl bg-muted shadow-elevated ring-1 ring-ink/[0.08]"
+            >
               <Image
-                src="/images/hero/hero-furniture.jpg"
-                alt="Mid-century olive-moss velvet sofa in a sunlit room"
+                src={primaryItem?.images?.[0] || "/images/hero/hero-furniture.jpg"}
+                alt={primaryItem?.title || "Featured pre-owned listing on Bechedaw"}
                 fill
                 loading="eager"
                 fetchPriority="high"
                 sizes="(min-width: 1024px) 34vw, 66vw"
-                className="object-cover object-center"
+                className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
               />
-              <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-ink/45 via-ink/5 to-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-ink/55 via-ink/10 to-transparent" />
 
               <motion.div
                 {...float(0)}
@@ -224,63 +253,97 @@ export function HeroSection() {
                 Payment secured
               </motion.div>
 
-              {/* Decorative listing preview card */}
+              {/* Live listing preview card */}
               <motion.div
                 {...float(1.2)}
-                className="absolute inset-x-2 bottom-2 sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[264px]"
+                className="absolute inset-x-2 bottom-2 sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[272px]"
               >
-                <div className="rounded-xl border border-white/75 bg-card/94 p-2.5 shadow-elevated backdrop-blur-md sm:rounded-2xl sm:p-3">
+                <div className="rounded-xl border border-white/75 bg-card/94 p-2.5 shadow-elevated backdrop-blur-md transition-colors group-hover:border-brand/40 sm:rounded-2xl sm:p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-ink sm:text-sm">
-                        Mid-century velvet sofa
+                      <p className="truncate text-xs font-semibold text-ink group-hover:text-brand sm:text-sm">
+                        {primaryItem?.title || "Featured Marketplace Deal"}
                       </p>
                       <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground sm:text-xs">
-                        <MapPin className="size-3 shrink-0" /> Dhanmondi, Dhaka
+                        <MapPin className="size-3 shrink-0" />
+                        <span className="truncate">
+                          {primaryItem?.location || "Dhaka, Bangladesh"}
+                        </span>
                       </p>
                     </div>
                     <span className="shrink-0 rounded-md bg-success-soft px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-success sm:text-[10px]">
-                      Like new
+                      {primaryItem?.condition || "Verified"}
                     </span>
                   </div>
                   <div className="mt-2 flex items-center justify-between border-t border-border pt-2 sm:mt-2.5">
                     <span className="font-heading text-base font-bold text-ink sm:text-lg">
-                      ৳18,500
+                      {primaryItem ? formatBDT(primaryItem.price) : "Explore"}
                     </span>
-                    <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                      <Star className="size-3.5 fill-brand text-brand" />
-                      <span className="font-semibold text-ink">4.9</span>
-                      <span className="hidden sm:inline">· Verified</span>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand">
+                      View item
+                      <ArrowUpRight className="size-3.5" />
                     </span>
                   </div>
                 </div>
               </motion.div>
-            </div>
+            </Link>
 
-            {/* Top-right decorative editorial tile */}
-            <div className="relative col-span-2 row-span-3 overflow-hidden rounded-3xl bg-muted shadow-surface ring-1 ring-ink/[0.08]">
+            {/* Top-right live listing tile */}
+            <Link
+              href={secondItem ? `/listings/${secondItem._id}` : "/listings"}
+              className="group relative col-span-2 row-span-3 overflow-hidden rounded-3xl bg-muted shadow-surface ring-1 ring-ink/[0.08]"
+            >
               <Image
-                src="/images/hero/hero-tech.jpg"
-                alt="Pre-owned aluminum laptop and wireless headphones on an oak desk"
+                src={secondItem?.images?.[0] || "/images/hero/hero-tech.jpg"}
+                alt={secondItem?.title || "Browse pre-owned electronics"}
                 fill
                 sizes="(min-width: 1024px) 17vw, 33vw"
-                className="object-cover"
+                className="object-cover transition-transform duration-500 group-hover:scale-105"
               />
-            </div>
+              <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-ink/75 via-ink/15 to-transparent" />
+              {secondItem && (
+                <div className="absolute inset-x-2.5 bottom-2.5 text-white">
+                  <p className="truncate text-xs font-semibold leading-tight">
+                    {secondItem.title}
+                  </p>
+                  <p className="mt-0.5 font-heading text-xs font-bold text-brand-soft">
+                    {formatBDT(secondItem.price)}
+                  </p>
+                </div>
+              )}
+            </Link>
 
-            {/* Bottom-right decorative editorial tile */}
-            <div className="relative col-span-2 row-span-3 overflow-hidden rounded-3xl bg-muted shadow-surface ring-1 ring-ink/[0.08]">
+            {/* Bottom-right live listing tile */}
+            <Link
+              href={thirdItem ? `/listings/${thirdItem._id}` : "/listings"}
+              className="group relative col-span-2 row-span-3 overflow-hidden rounded-3xl bg-muted shadow-surface ring-1 ring-ink/[0.08]"
+            >
               <Image
-                src="/images/hero/hero-camera.jpg"
-                alt="Retro silver-and-black mirrorless camera with leather strap on travertine"
+                src={thirdItem?.images?.[0] || "/images/hero/hero-camera.jpg"}
+                alt={thirdItem?.title || "Browse verified pre-owned deals"}
                 fill
                 sizes="(min-width: 1024px) 17vw, 33vw"
-                className="object-cover"
+                className="object-cover transition-transform duration-500 group-hover:scale-105"
               />
-            </div>
+              <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-ink/75 via-ink/15 to-transparent" />
+              {thirdItem && (
+                <div className="absolute inset-x-2.5 bottom-2.5 text-white">
+                  <p className="truncate text-xs font-semibold leading-tight">
+                    {thirdItem.title}
+                  </p>
+                  <p className="mt-0.5 font-heading text-xs font-bold text-brand-soft">
+                    {formatBDT(thirdItem.price)}
+                  </p>
+                </div>
+              )}
+            </Link>
 
-            {/* Decorative Assistant UI card */}
-            <div className="relative col-span-4 row-span-2 flex flex-col justify-between gap-2.5 overflow-hidden rounded-3xl bg-ink p-4 text-primary-foreground shadow-elevated ring-1 ring-inset ring-white/12 sm:p-5">
+            {/* Interactive Assistant card connected to live Bechedaw Assistant */}
+            <button
+              type="button"
+              onClick={() => openAssistant()}
+              className="group relative col-span-4 row-span-2 flex flex-col justify-between gap-2.5 overflow-hidden rounded-3xl bg-ink p-4 text-left text-primary-foreground shadow-elevated ring-1 ring-inset ring-white/12 transition-all hover:-translate-y-0.5 hover:ring-brand/60 sm:p-5"
+            >
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:linear-gradient(to_right,white_1px,transparent_1px),linear-gradient(to_bottom,white_1px,transparent_1px)] [background-size:32px_32px]"
@@ -289,27 +352,39 @@ export function HeroSection() {
                 aria-hidden="true"
                 className="pointer-events-none absolute -right-10 -top-10 size-32 rounded-full bg-brand/30 blur-2xl"
               />
-              <div className="relative flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-primary-foreground/85">
-                  <span className="flex size-6 items-center justify-center rounded-md bg-brand text-brand-foreground shadow-sm">
-                    <Sparkles className="size-3.5" />
+              <div className="relative flex w-full items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-primary-foreground/90">
+                  <span className="relative size-7 shrink-0 overflow-hidden rounded-full bg-card ring-2 ring-brand/70">
+                    <Image
+                      src="/images/ai-support-robot.jpg"
+                      alt="Bechedaw AI Assistant"
+                      fill
+                      sizes="28px"
+                      className="object-cover"
+                    />
                   </span>
                   Bechedaw Assistant
                 </div>
-                <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/80">
-                  AI
+                <span className="inline-flex items-center gap-1 rounded-full bg-brand/25 px-2 py-0.5 text-[10px] font-semibold text-white transition-colors group-hover:bg-brand">
+                  Ask AI
+                  <ArrowUpRight className="size-3" />
                 </span>
               </div>
 
               <p className="relative w-fit max-w-full rounded-2xl rounded-tl-sm bg-white/10 px-3 py-1.5 text-xs leading-snug text-white/95 sm:text-[13px]">
-                Used iPhone under ৳30,000 in Dhaka?
+                Used iPhone under ৳50,000 in Dhaka?
               </p>
 
-              <div className="relative flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.08] px-3 py-2 text-xs font-medium text-white/90">
-                <BadgeCheck className="size-4 shrink-0 text-emerald-400" />
-                <span className="truncate">iPhone 13 · 128GB · ৳28,500</span>
+              <div className="relative flex w-full items-center justify-between gap-1.5 rounded-xl border border-white/10 bg-white/[0.08] px-3 py-2 text-xs font-medium text-white/90 transition-colors group-hover:border-brand/40 group-hover:bg-white/[0.12]">
+                <span className="flex items-center gap-1.5 truncate">
+                  <BadgeCheck className="size-4 shrink-0 text-emerald-400" />
+                  <span className="truncate">
+                    Click to chat with AI & find live deals
+                  </span>
+                </span>
+                <Sparkles className="size-3.5 shrink-0 text-brand" />
               </div>
-            </div>
+            </button>
           </div>
         </motion.div>
       </div>

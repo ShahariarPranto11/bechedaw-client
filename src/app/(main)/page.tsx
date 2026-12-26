@@ -1,3 +1,4 @@
+import { FeaturedListingsSection } from "@/components/home/featured-listings-section";
 import { HeroSection } from "@/components/home/hero-section";
 import { HowItWorksSection } from "@/components/home/how-it-works-section";
 import { PopularCategoriesSection } from "@/components/home/popular-categories-section";
@@ -10,6 +11,7 @@ export default function HomePage() {
     <>
       <HeroSection />
       <PopularCategoriesSection />
+      <FeaturedListingsSection />
       <HowItWorksSection />
       <WhyChooseSection />
       <TestimonialsSection />
